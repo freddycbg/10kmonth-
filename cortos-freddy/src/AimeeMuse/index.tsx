@@ -37,18 +37,22 @@ const SCREEN_END = TALK_END + SCREEN_LEN; // 693
 // Ending order: second screen recording ("Atrévete a crear…") second to last,
 // then the wide shot ("De hecho, este video lo hice con su ayuda") last.
 const TAIL_FROM = SCREEN_END - 8; // 685: crossfades in over the first screen recording
-const FINAL_FROM = 856;
+const FINAL_FROM = 844; // "De hecho" starts ~0.13 s after "límites" ends
 const TAIL_LEN = FINAL_FROM - TAIL_FROM; // 167
-const FINAL_LEN = 89; // closing wide shot (70 frames) + held last frame
-export const TOTAL = FINAL_FROM + FINAL_LEN; // 945 = 31.5 s
+const FINAL_LEN = 72; // closing wide shot: ends right after "su ayuda"
+export const TOTAL = FINAL_FROM + FINAL_LEN; // 916 = 30.5 s
 
 // Audio pieces cut from "Video nuevo 2" (frames of that file), placed in the new order.
 const A_END = 697; // 23.23 s, silence between "para ti." and "De hecho"
-const B_SRC = 760; // 25.33 s, gap between "ayuda." and "Atrévete"
+const B_SRC = 763; // 25.43 s: silence after the full "ayuda", "Atrévete" starts at 25.48 s
+const B_LEN = 148; // through "límites" (ends 30.30 s) up to where "De hecho" begins
+const C_END = 763; // 25.43 s: the final "a" of "ayuda" decays naturally by 25.42 s
 const B_AT = 700;
 const C_AT = FINAL_FROM + 4; // wide shot starts at source frame 693, its audio at 697: keeps lip sync
 const OFF_B = (B_AT - B_SRC) / 30;
 const OFF_C = (C_AT - A_END) / 30;
+// sanity: B must end before C starts
+if (B_AT + B_LEN > C_AT) throw new Error("audio overlap");
 
 // Captions for the whole video (times from "Video nuevo 1" audio). Each group: end time, then "word@start" items.
 type W = { t: string; s: number };
@@ -87,7 +91,7 @@ const GROUPS = [
   G(20.88, 22.02, "Muse@20.88 puede@21.16 convertirse@21.4"),
   G(22.02, 22.74, "en@22.02 un@22.18 gran@22.3 aliado@22.42"),
   G(22.74, 23.3, "para@22.74 ti.@22.92"),
-  G(25.33, 26.46, "Atrévete@25.34 a@25.8 crear,@25.9", OFF_B),
+  G(25.45, 26.46, "Atrévete@25.48 a@25.8 crear,@25.9", OFF_B),
   G(26.46, 27.12, "crecer@26.46 y@26.82 llevar@26.94", OFF_B),
   G(27.12, 27.62, "tu@27.12 contenido@27.26", OFF_B),
   G(27.62, 28.42, "al@27.62 siguiente@27.78 nivel@28.08", OFF_B),
@@ -347,11 +351,11 @@ export const AimeeMuse: React.FC = () => {
       <Sequence durationInFrames={A_END}>
         <Audio src={M("voz2.wav")} volume={fade(A_END)} />
       </Sequence>
-      <Sequence from={B_AT} durationInFrames={154}>
-        <Audio src={M("voz2.wav")} trimBefore={B_SRC} volume={fade(154)} />
+      <Sequence from={B_AT} durationInFrames={B_LEN}>
+        <Audio src={M("voz2.wav")} trimBefore={B_SRC} volume={fade(B_LEN)} />
       </Sequence>
-      <Sequence from={C_AT} durationInFrames={B_SRC - A_END}>
-        <Audio src={M("voz2.wav")} trimBefore={A_END} volume={fade(B_SRC - A_END)} />
+      <Sequence from={C_AT} durationInFrames={C_END - A_END}>
+        <Audio src={M("voz2.wav")} trimBefore={A_END} volume={(f) => interpolate(f, [0, 1, C_END - A_END - 1, C_END - A_END], [0, 1, 1, 0], CL)} />
       </Sequence>
     </AbsoluteFill>
   );
