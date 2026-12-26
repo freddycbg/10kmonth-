@@ -29,30 +29,62 @@ const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 export const FPS = 30;
 const TALK_END = 260; // 8.67 s
-const SCREEN_LEN = 418; // 13.93 s of sped-up screen recording
-const SCREEN_END = TALK_END + SCREEN_LEN; // 678
-export const TOTAL = SCREEN_END + 72; // 750 = 25 s
+// Screen recording slowed to 0.965x so it runs until the new closing shot at 23.1 s.
+const SCREEN_SRC = 418;
+const SCREEN_LEN = 433;
+const SCREEN_RATE = SCREEN_SRC / SCREEN_LEN;
+const SCREEN_END = TALK_END + SCREEN_LEN; // 693
+const FINAL_LEN = 88; // closing wide shot (70 frames) + held last frame
+export const TOTAL = SCREEN_END + FINAL_LEN; // 781
 
-// Captions: local times of the talk clip (source minus 0.48 s).
+// Captions for the whole video (times from "Video nuevo 1" audio). Each group: end time, then "word@start" items.
 type W = { t: string; s: number };
-const GROUPS: { start: number; end: number; words: W[] }[] = [
-  { start: 0.0, end: 0.96, words: [{ t: "¿Sabías", s: 0.02 }, { t: "que", s: 0.52 }, { t: "puedes", s: 0.68 }] },
-  { start: 0.96, end: 1.86, words: [{ t: "tener", s: 0.96 }, { t: "un", s: 1.12 }, { t: "agente", s: 1.32 }] },
-  { start: 1.86, end: 2.72, words: [{ t: "de", s: 1.72 }, { t: "inteligencia", s: 1.86 }, { t: "artificial", s: 2.32 }] },
-  { start: 2.72, end: 3.72, words: [{ t: "que", s: 2.72 }, { t: "te", s: 3.06 }, { t: "ayude", s: 3.24 }] },
-  { start: 3.72, end: 4.8, words: [{ t: "a", s: 3.6 }, { t: "mejorar", s: 3.72 }, { t: "tu", s: 3.96 }, { t: "contenido?", s: 4.16 }] },
-  { start: 4.85, end: 5.8, words: [{ t: "Quédate", s: 4.9 }, { t: "porque", s: 5.44 }] },
-  { start: 5.8, end: 6.75, words: [{ t: "te", s: 5.8 }, { t: "lo", s: 5.96 }, { t: "explico.", s: 6.06 }] },
-  { start: 6.83, end: 7.55, words: [{ t: "Muse,", s: 6.86 }, { t: "dame", s: 7.38 }] },
-  { start: 7.55, end: 8.67, words: [{ t: "ideas", s: 7.58 }, { t: "de", s: 7.84 }, { t: "contenido.", s: 8.02 }] },
+const G = (start: number, end: number, spec: string) => ({
+  start,
+  end,
+  words: spec.split(" ").map((x): W => {
+    const [t, ss] = x.split("@");
+    return { t: t.replace(/_/g, " "), s: Number(ss) };
+  }),
+});
+const GROUPS = [
+  G(0.0, 0.94, "¿Sabías@0.02 que@0.52 puedes@0.68"),
+  G(0.94, 1.86, "tener@0.94 un@1.12 agente@1.32"),
+  G(1.86, 2.72, "de@1.72 inteligencia@1.86 artificial@2.32"),
+  G(2.72, 3.6, "que@2.72 te@3.06 ayude@3.24"),
+  G(3.6, 4.85, "a@3.6 mejorar@3.72 tu@3.96 contenido?@4.16"),
+  G(4.95, 5.8, "Quédate@5.02 porque@5.44"),
+  G(5.8, 6.75, "te@5.8 lo@5.96 explico.@6.06"),
+  G(6.83, 7.58, "Muse,@6.88 dame@7.32"),
+  G(7.58, 8.44, "ideas@7.6 de@7.84 contenido.@8.02"),
+  G(8.44, 9.1, "Por@8.44 ejemplo,@8.56"),
+  G(9.1, 9.72, "puedes@9.1 pedirle@9.3"),
+  G(9.72, 10.38, "ideas@9.72 de@9.86 contenido@10.0"),
+  G(10.38, 11.58, "para@10.38 tus@10.58 redes@10.74 sociales,@10.92"),
+  G(11.58, 12.94, "estrategias@11.58 para@12.14 crecer,@12.32"),
+  G(12.94, 14.02, "consejos@12.94 para@13.38 conectar@13.58"),
+  G(14.02, 14.96, "mejor@14.02 con@14.18 tu@14.42 audiencia@14.52"),
+  G(14.96, 15.56, "o@14.96 incluso@15.16"),
+  G(15.56, 16.32, "recomendaciones@15.56"),
+  G(16.32, 17.86, "para@16.32 mejorar@16.58 tus@16.9 publicaciones.@17.2"),
+  G(17.86, 18.48, "Así@17.86 que@17.98 si@18.12 eres@18.3"),
+  G(18.48, 19.3, "creador@18.48 de@18.74 contenido@18.9"),
+  G(19.3, 20.18, "y@19.3 a@19.5 veces@19.6 te@19.76 quedas@19.9"),
+  G(20.18, 20.88, "sin@20.18 ideas,@20.28"),
+  G(20.88, 22.02, "Muse@20.88 puede@21.16 convertirse@21.4"),
+  G(22.02, 22.74, "en@22.02 un@22.18 gran@22.3 aliado@22.42"),
+  G(22.74, 23.3, "para@22.74 ti.@22.92"),
+  G(23.3, 23.84, "De@23.3 hecho,@23.44"),
+  G(23.84, 24.78, "este@23.84 video@24.08 lo@24.38 hice@24.6"),
+  G(24.78, 99, "con@24.78 su@24.96 ayuda.@25.12"),
 ];
 
 // Step labels over the screen recording (frames relative to the screen start).
 const STEPS = [
-  { from: 0, to: 64, n: "1", text: "Le pido que potencie mi contenido" },
-  { from: 64, to: 168, n: "2", text: "Me arma un plan para crecer" },
-  { from: 168, to: 307, n: "3", text: "Diseña mis portadas, a mi estilo" },
-  { from: 307, to: SCREEN_LEN, n: "4", text: "Y hasta me da consejos" },
+  { from: 0, to: 66, n: "1", text: "Le pido que potencie mi contenido" },
+  { from: 66, to: 174, n: "2", text: "Me arma un plan para crecer" },
+  { from: 174, to: 318, n: "3", text: "Diseña mis portadas, a mi estilo" },
+  { from: 318, to: SCREEN_LEN, n: "4", text: "Y hasta me da consejos" },
 ];
 
 const Subs: React.FC = () => {
@@ -63,7 +95,7 @@ const Subs: React.FC = () => {
   const k = interpolate(frame - g.start * FPS, [0, 5], [0, 1], CL);
   return (
     <div style={{ position: "absolute", left: 90, right: 90, top: 1430, display: "flex", justifyContent: "center", opacity: k, transform: `translateY(${(1 - k) * 14}px)` }}>
-      <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 44, lineHeight: 1.2, color: CREAM, textAlign: "center", textShadow: SOFT, letterSpacing: 0.3 }}>
+      <div style={{ maxWidth: 820, padding: "10px 26px 13px", borderRadius: 18, background: "rgba(34,22,16,0.72)", fontFamily: "Inter", fontWeight: 700, fontSize: 42, lineHeight: 1.22, color: CREAM, textAlign: "center", letterSpacing: 0.3 }}>
         {g.words.map((w, i) => (
           <span key={i} style={{ opacity: t >= w.s ? 1 : 0.5 }}>
             {w.t}
@@ -95,11 +127,11 @@ const Hook: React.FC = () => {
 };
 
 // White intro card, in the spirit of the reference's "Introducing Muse" card.
-const MuseCard: React.FC<{ top: number }> = ({ top }) => {
+const MuseCard: React.FC<{ top: number; hold?: boolean }> = ({ top, hold }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const s = spring({ frame, fps, config: { damping: 17, stiffness: 150 } });
-  const out = interpolate(frame, [durationInFrames - 7, durationInFrames], [1, 0], CL);
+  const out = hold ? 1 : interpolate(frame, [durationInFrames - 7, durationInFrames], [1, 0], CL);
   return (
     <div style={{ position: "absolute", left: 0, right: 0, top, display: "flex", justifyContent: "center", opacity: s * out, transform: `translateY(${(1 - s) * -26}px) scale(${0.94 + 0.06 * s})` }}>
       <div style={{ width: 800, padding: "26px 40px 34px", borderRadius: 30, background: "rgba(255,252,247,0.97)", boxShadow: "0 18px 50px rgba(0,0,0,0.35)", textAlign: "center" }}>
@@ -169,7 +201,7 @@ const Screen: React.FC = () => {
   const enter = spring({ frame, fps: FPS, config: { damping: 18, stiffness: 120 } });
   const bgIn = 1;
   // Push in on the finished cover (source 21.97–23.23 s).
-  const zoom = interpolate(frame, [270, 282, 300, 310], [0, 1, 1, 0], { ...CL, easing: Easing.inOut(Easing.cubic) });
+  const zoom = interpolate(frame, [280, 292, 311, 321], [0, 1, 1, 0], { ...CL, easing: Easing.inOut(Easing.cubic) });
   // Phone content is 880x1920 (black side bars cropped off).
   const H = 1420 * (1 + 0.1 * zoom) * (0.96 + 0.04 * enter);
   const Wd = (H * 880) / 1920;
@@ -192,7 +224,7 @@ const Screen: React.FC = () => {
             boxShadow: "0 30px 80px rgba(0,0,0,0.5), 0 0 0 3px rgba(255,240,220,0.55)",
           }}
         >
-          <OffthreadVideo src={M("screen_c.mp4")} muted style={{ width: "100%", height: "100%" }} />
+          <OffthreadVideo src={M("screen_c.mp4")} playbackRate={SCREEN_RATE} muted style={{ width: "100%", height: "100%" }} />
         </div>
       </AbsoluteFill>
       {STEPS.map((st) => (
@@ -214,23 +246,17 @@ const FadeBg: React.FC = () => {
   );
 };
 
-const EndCard: React.FC = () => {
+// New closing shot ("De hecho, este video lo hice con su ayuda"): slow push-in on her face.
+const Final: React.FC = () => {
   const frame = useCurrentFrame();
-  const s = spring({ frame: frame - 4, fps: FPS, config: { damping: 17, stiffness: 130 } });
-  const s2 = spring({ frame: frame - 14, fps: FPS, config: { damping: 15, stiffness: 120 } });
-  const bg = interpolate(frame, [0, 10], [0, 1], CL);
+  const z = interpolate(frame, [0, FINAL_LEN], [1.08, 1.17], CL);
   return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{ opacity: bg }}>
-        <BlurBg src={M("fondo_end.jpg")} />
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: "600px 940px" }}>
+        <OffthreadVideo src={M("final.mp4")} muted style={{ width: "100%", height: "100%" }} />
       </AbsoluteFill>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 690, display: "flex", justifyContent: "center", opacity: s, transform: `scale(${0.92 + 0.08 * s})` }}>
-        <div style={{ width: 820, padding: "34px 44px 40px", borderRadius: 34, background: "rgba(255,252,247,0.97)", boxShadow: "0 22px 60px rgba(0,0,0,0.4)", textAlign: "center" }}>
-          <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 24, letterSpacing: 7, color: GOLD }}>TE PRESENTO A MUSE</div>
-          <div style={{ marginTop: 12, fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: 70, lineHeight: 1.02, color: COCOA }}>Tu agente personal de IA</div>
-          <div style={{ marginTop: 4, fontFamily: "Great Vibes", fontSize: 70, lineHeight: 1.1, color: "#A87C57", opacity: s2 }}>que te ayuda a crear</div>
-        </div>
-      </div>
+      <AbsoluteFill style={{ background: "rgba(255,190,140,0.06)", mixBlendMode: "soft-light" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(30,18,12,0.38) 0%, rgba(30,18,12,0) 30%, rgba(30,18,12,0) 66%, rgba(30,18,12,0.4) 100%)" }} />
     </AbsoluteFill>
   );
 };
@@ -240,8 +266,6 @@ export const AimeeMuse: React.FC = () => {
     <AbsoluteFill style={{ background: "black" }}>
       <Sequence durationInFrames={TALK_END}>
         <Talk />
-        <Audio src={M("talk.mov")} />
-        <Subs />
       </Sequence>
       <Sequence from={3} durationInFrames={Math.round(4.66 * FPS)}>
         <Hook />
@@ -255,24 +279,15 @@ export const AimeeMuse: React.FC = () => {
       <Sequence from={TALK_END} durationInFrames={SCREEN_LEN}>
         <Screen />
       </Sequence>
-      <Sequence from={SCREEN_END - 10}>
-        <EndCard />
+      <Sequence from={SCREEN_END} durationInFrames={FINAL_LEN}>
+        <Final />
       </Sequence>
-
-      <Sequence from={TALK_END - 4}>
-        <Audio src={staticFile("sfx/swoosh.wav")} volume={0.3} />
+      <Sequence from={Math.round(23.3 * FPS)}>
+        <MuseCard top={262} hold />
       </Sequence>
-      {STEPS.slice(1).map((st) => (
-        <Sequence key={st.n} from={TALK_END + st.from}>
-          <Audio src={staticFile("sfx/pop.wav")} volume={0.22} />
-        </Sequence>
-      ))}
-      <Sequence from={Math.round(4.78 * FPS)}>
-        <Audio src={staticFile("sfx/pop.wav")} volume={0.18} />
-      </Sequence>
-      <Sequence from={SCREEN_END - 13}>
-        <Audio src={staticFile("sfx/swoosh.wav")} volume={0.25} />
-      </Sequence>
+      <Subs />
+      {/* Full soundtrack from "Video nuevo 1" (her voice-over included). */}
+      <Audio src={M("voz.wav")} />
     </AbsoluteFill>
   );
 };
