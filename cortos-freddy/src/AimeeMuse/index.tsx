@@ -83,11 +83,11 @@ const Hook: React.FC = () => {
   const s2 = spring({ frame: frame - 9, fps, config: { damping: 15, stiffness: 130 } });
   const out = interpolate(frame, [durationInFrames - 8, durationInFrames], [1, 0], CL);
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 262, textAlign: "center", opacity: out }}>
-      <div style={{ fontFamily: "Cormorant Garamond", fontStyle: "italic", fontWeight: 700, fontSize: 88, lineHeight: 1, color: CREAM, textShadow: SOFT, opacity: s1, transform: `translateY(${(1 - s1) * 22}px)` }}>
+    <div style={{ position: "absolute", left: 80, right: 100, top: 262, opacity: out }}>
+      <div style={{ fontFamily: "Cormorant Garamond", fontStyle: "italic", fontWeight: 700, fontSize: 88, lineHeight: 1, color: CREAM, textShadow: SOFT, textAlign: "left", opacity: s1, transform: `translateX(${(1 - s1) * -30}px)` }}>
         Le pedí a Muse
       </div>
-      <div style={{ fontFamily: "Great Vibes", fontSize: 108, lineHeight: 1.1, marginTop: 16, color: CREAM, textShadow: `0 4px 22px ${GOLD}AA, ${SOFT}`, opacity: s2, transform: `scale(${0.88 + 0.12 * s2})` }}>
+      <div style={{ fontFamily: "Great Vibes", fontSize: 108, lineHeight: 1.1, marginTop: 16, color: CREAM, textShadow: `0 4px 22px ${GOLD}AA, ${SOFT}`, textAlign: "right", opacity: s2, transform: `translateX(${(1 - s2) * 30}px)` }}>
         ideas de contenido
       </div>
     </div>
@@ -236,7 +236,6 @@ const EndCard: React.FC = () => {
 };
 
 export const AimeeMuse: React.FC = () => {
-  const music = (f: number) => interpolate(f, [0, 248, 270, TOTAL - 24, TOTAL], [0.08, 0.08, 0.5, 0.5, 0], CL);
   return (
     <AbsoluteFill style={{ background: "black" }}>
       <Sequence durationInFrames={TALK_END}>
@@ -260,7 +259,6 @@ export const AimeeMuse: React.FC = () => {
         <EndCard />
       </Sequence>
 
-      <Audio src={M("musica.mp3")} volume={music} />
       <Sequence from={TALK_END - 4}>
         <Audio src={staticFile("sfx/swoosh.wav")} volume={0.3} />
       </Sequence>
