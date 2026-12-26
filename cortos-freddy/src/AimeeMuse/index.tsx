@@ -37,16 +37,18 @@ const SCREEN_END = TALK_END + SCREEN_LEN; // 693
 // Ending order: second screen recording ("Atrévete a crear…") second to last,
 // then the wide shot ("De hecho, este video lo hice con su ayuda") last.
 const TAIL_FROM = SCREEN_END - 8; // 685: crossfades in over the first screen recording
-const FINAL_FROM = 844; // "De hecho" starts ~0.13 s after "límites" ends
+const FINAL_FROM = 848; // "De hecho" starts ~0.13 s after "límites" ends
 const TAIL_LEN = FINAL_FROM - TAIL_FROM; // 167
-const FINAL_LEN = 72; // closing wide shot: ends right after "su ayuda"
+const FINAL_LEN = 68; // closing wide shot: ends right after "su ayuda"
 export const TOTAL = FINAL_FROM + FINAL_LEN; // 916 = 30.5 s
 
 // Audio pieces cut from "Video nuevo 2" (frames of that file), placed in the new order.
 const A_END = 697; // 23.23 s, silence between "para ti." and "De hecho"
-const B_SRC = 763; // 25.43 s: silence after the full "ayuda", "Atrévete" starts at 25.48 s
-const B_LEN = 148; // through "límites" (ends 30.30 s) up to where "De hecho" begins
-const C_END = 763; // 25.43 s: the final "a" of "ayuda" decays naturally by 25.42 s
+// "ayuda" and "Atrévete" are said without a pause: the boundary is at 25.325 s (pitch falls on "-da", rises on "A-").
+// atrevete.wav = voz2 25.325–30.39 s; cierre.wav = voz2 23.233–25.322 s with a 60 ms soft fade on the last "a".
+const B_SRC = 25.325 * 30;
+const B_LEN = 152; // atrevete.wav
+const C_LEN = 63; // cierre.wav (2.09 s)
 const B_AT = 700;
 const C_AT = FINAL_FROM + 4; // wide shot starts at source frame 693, its audio at 697: keeps lip sync
 const OFF_B = (B_AT - B_SRC) / 30;
@@ -352,10 +354,10 @@ export const AimeeMuse: React.FC = () => {
         <Audio src={M("voz2.wav")} volume={fade(A_END)} />
       </Sequence>
       <Sequence from={B_AT} durationInFrames={B_LEN}>
-        <Audio src={M("voz2.wav")} trimBefore={B_SRC} volume={fade(B_LEN)} />
+        <Audio src={M("atrevete.wav")} />
       </Sequence>
-      <Sequence from={C_AT} durationInFrames={C_END - A_END}>
-        <Audio src={M("voz2.wav")} trimBefore={A_END} volume={(f) => interpolate(f, [0, 1, C_END - A_END - 1, C_END - A_END], [0, 1, 1, 0], CL)} />
+      <Sequence from={C_AT} durationInFrames={C_LEN}>
+        <Audio src={M("cierre.wav")} />
       </Sequence>
     </AbsoluteFill>
   );
