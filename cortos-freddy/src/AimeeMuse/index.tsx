@@ -34,8 +34,10 @@ const SCREEN_SRC = 418;
 const SCREEN_LEN = 433;
 const SCREEN_RATE = SCREEN_SRC / SCREEN_LEN;
 const SCREEN_END = TALK_END + SCREEN_LEN; // 693
-const FINAL_LEN = 88; // closing wide shot (70 frames) + held last frame
-export const TOTAL = SCREEN_END + FINAL_LEN; // 781
+const FINAL_LEN = 89; // closing wide shot (70 frames) + held last frame
+const TAIL_START = SCREEN_END + FINAL_LEN; // 782, where "Video nuevo 2" adds the extra screen recording
+const TAIL_LEN = 139; // 4.43 s of new screen recording + short hold
+export const TOTAL = TAIL_START + TAIL_LEN; // 921 = 30.7 s
 
 // Captions for the whole video (times from "Video nuevo 1" audio). Each group: end time, then "word@start" items.
 type W = { t: string; s: number };
@@ -76,7 +78,14 @@ const GROUPS = [
   G(22.74, 23.3, "para@22.74 ti.@22.92"),
   G(23.3, 23.84, "De@23.3 hecho,@23.44"),
   G(23.84, 24.78, "este@23.84 video@24.08 lo@24.38 hice@24.6"),
-  G(24.78, 99, "con@24.78 su@24.96 ayuda.@25.12"),
+  G(24.78, 25.4, "con@24.78 su@24.98 ayuda.@25.1"),
+  G(25.4, 26.46, "Atrévete@25.4 a@25.8 crear,@25.9"),
+  G(26.46, 27.12, "crecer@26.46 y@26.82 llevar@26.94"),
+  G(27.12, 27.62, "tu@27.12 contenido@27.26"),
+  G(27.62, 28.42, "al@27.62 siguiente@27.78 nivel@28.08"),
+  G(28.42, 28.76, "con@28.42 Muse.@28.64"),
+  G(28.76, 29.36, "Tu@28.76 creatividad@28.88"),
+  G(29.36, 99, "no@29.36 tendrá@29.56 límites.@29.82"),
 ];
 
 // Step labels over the screen recording (frames relative to the screen start).
@@ -261,6 +270,37 @@ const Final: React.FC = () => {
   );
 };
 
+// Extra ending from "Video nuevo 2": second screen recording on the floating card, staggered title on top.
+const Tail: React.FC = () => {
+  const frame = useCurrentFrame();
+  const bg = interpolate(frame, [0, 8], [0, 1], CL);
+  const enter = spring({ frame: frame - 2, fps: FPS, config: { damping: 18, stiffness: 120 } });
+  const s1 = spring({ frame: frame - 6, fps: FPS, config: { damping: 16, stiffness: 140 } });
+  const s2 = spring({ frame: frame - 14, fps: FPS, config: { damping: 15, stiffness: 130 } });
+  const H = 1290 * (0.96 + 0.04 * enter) * (1 + frame * 0.0002);
+  const Wd = (H * 880) / 1920;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ opacity: bg }}>
+        <BlurBg src={M("fondo.jpg")} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ transform: `translateY(${(1 - enter) * 1500}px)` }}>
+        <div style={{ position: "absolute", left: (1080 - Wd) / 2, top: 500, width: Wd, height: H, borderRadius: 40, overflow: "hidden", boxShadow: "0 30px 80px rgba(0,0,0,0.5), 0 0 0 3px rgba(255,240,220,0.55)" }}>
+          <OffthreadVideo src={M("screen2.mp4")} muted style={{ width: "100%", height: "100%" }} />
+        </div>
+      </AbsoluteFill>
+      <div style={{ position: "absolute", left: 80, right: 100, top: 258 }}>
+        <div style={{ fontFamily: "Cormorant Garamond", fontStyle: "italic", fontWeight: 700, fontSize: 88, lineHeight: 1, color: CREAM, textShadow: SOFT, textAlign: "left", opacity: s1, transform: `translateX(${(1 - s1) * -30}px)` }}>
+          Tu creatividad
+        </div>
+        <div style={{ fontFamily: "Great Vibes", fontSize: 108, lineHeight: 1.1, marginTop: 10, color: CREAM, textShadow: `0 4px 22px ${GOLD}AA, ${SOFT}`, textAlign: "right", opacity: s2, transform: `translateX(${(1 - s2) * 30}px)` }}>
+          sin límites
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 export const AimeeMuse: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "black" }}>
@@ -282,12 +322,15 @@ export const AimeeMuse: React.FC = () => {
       <Sequence from={SCREEN_END} durationInFrames={FINAL_LEN}>
         <Final />
       </Sequence>
-      <Sequence from={Math.round(23.3 * FPS)}>
-        <MuseCard top={262} hold />
+      <Sequence from={Math.round(23.3 * FPS)} durationInFrames={TAIL_START - Math.round(23.3 * FPS)}>
+        <MuseCard top={262} />
+      </Sequence>
+      <Sequence from={TAIL_START} durationInFrames={TAIL_LEN}>
+        <Tail />
       </Sequence>
       <Subs />
-      {/* Full soundtrack from "Video nuevo 1" (her voice-over included). */}
-      <Audio src={M("voz.wav")} />
+      {/* Full soundtrack from "Video nuevo 2" (her voice-over included). */}
+      <Audio src={M("voz2.wav")} />
     </AbsoluteFill>
   );
 };
