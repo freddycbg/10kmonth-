@@ -34,19 +34,30 @@ const SCREEN_SRC = 418;
 const SCREEN_LEN = 433;
 const SCREEN_RATE = SCREEN_SRC / SCREEN_LEN;
 const SCREEN_END = TALK_END + SCREEN_LEN; // 693
+// Ending order: second screen recording ("Atrévete a crear…") second to last,
+// then the wide shot ("De hecho, este video lo hice con su ayuda") last.
+const TAIL_FROM = SCREEN_END - 8; // 685: crossfades in over the first screen recording
+const FINAL_FROM = 856;
+const TAIL_LEN = FINAL_FROM - TAIL_FROM; // 167
 const FINAL_LEN = 89; // closing wide shot (70 frames) + held last frame
-const TAIL_START = SCREEN_END + FINAL_LEN; // 782, where "Video nuevo 2" adds the extra screen recording
-const TAIL_LEN = 139; // 4.43 s of new screen recording + short hold
-export const TOTAL = TAIL_START + TAIL_LEN; // 921 = 30.7 s
+export const TOTAL = FINAL_FROM + FINAL_LEN; // 945 = 31.5 s
+
+// Audio pieces cut from "Video nuevo 2" (frames of that file), placed in the new order.
+const A_END = 697; // 23.23 s, silence between "para ti." and "De hecho"
+const B_SRC = 760; // 25.33 s, gap between "ayuda." and "Atrévete"
+const B_AT = 700;
+const C_AT = FINAL_FROM + 4; // wide shot starts at source frame 693, its audio at 697: keeps lip sync
+const OFF_B = (B_AT - B_SRC) / 30;
+const OFF_C = (C_AT - A_END) / 30;
 
 // Captions for the whole video (times from "Video nuevo 1" audio). Each group: end time, then "word@start" items.
 type W = { t: string; s: number };
-const G = (start: number, end: number, spec: string) => ({
-  start,
-  end,
+const G = (start: number, end: number, spec: string, off = 0) => ({
+  start: start + off,
+  end: end + off,
   words: spec.split(" ").map((x): W => {
     const [t, ss] = x.split("@");
-    return { t: t.replace(/_/g, " "), s: Number(ss) };
+    return { t: t.replace(/_/g, " "), s: Number(ss) + off };
   }),
 });
 const GROUPS = [
@@ -76,16 +87,16 @@ const GROUPS = [
   G(20.88, 22.02, "Muse@20.88 puede@21.16 convertirse@21.4"),
   G(22.02, 22.74, "en@22.02 un@22.18 gran@22.3 aliado@22.42"),
   G(22.74, 23.3, "para@22.74 ti.@22.92"),
-  G(23.3, 23.84, "De@23.3 hecho,@23.44"),
-  G(23.84, 24.78, "este@23.84 video@24.08 lo@24.38 hice@24.6"),
-  G(24.78, 25.4, "con@24.78 su@24.98 ayuda.@25.1"),
-  G(25.4, 26.46, "Atrévete@25.4 a@25.8 crear,@25.9"),
-  G(26.46, 27.12, "crecer@26.46 y@26.82 llevar@26.94"),
-  G(27.12, 27.62, "tu@27.12 contenido@27.26"),
-  G(27.62, 28.42, "al@27.62 siguiente@27.78 nivel@28.08"),
-  G(28.42, 28.76, "con@28.42 Muse.@28.64"),
-  G(28.76, 29.36, "Tu@28.76 creatividad@28.88"),
-  G(29.36, 99, "no@29.36 tendrá@29.56 límites.@29.82"),
+  G(25.33, 26.46, "Atrévete@25.34 a@25.8 crear,@25.9", OFF_B),
+  G(26.46, 27.12, "crecer@26.46 y@26.82 llevar@26.94", OFF_B),
+  G(27.12, 27.62, "tu@27.12 contenido@27.26", OFF_B),
+  G(27.62, 28.42, "al@27.62 siguiente@27.78 nivel@28.08", OFF_B),
+  G(28.42, 28.76, "con@28.42 Muse.@28.64", OFF_B),
+  G(28.76, 29.36, "Tu@28.76 creatividad@28.88", OFF_B),
+  G(29.36, 30.5, "no@29.36 tendrá@29.56 límites.@29.82", OFF_B),
+  G(23.26, 23.84, "De@23.27 hecho,@23.44", OFF_C),
+  G(23.84, 24.78, "este@23.84 video@24.08 lo@24.38 hice@24.6", OFF_C),
+  G(24.78, 99, "con@24.78 su@24.98 ayuda.@25.1", OFF_C),
 ];
 
 // Step labels over the screen recording (frames relative to the screen start).
@@ -275,6 +286,7 @@ const Tail: React.FC = () => {
   const frame = useCurrentFrame();
   const bg = interpolate(frame, [0, 8], [0, 1], CL);
   const enter = spring({ frame: frame - 2, fps: FPS, config: { damping: 18, stiffness: 120 } });
+  const fadeIn = interpolate(frame, [0, 8], [0, 1], CL);
   const s1 = spring({ frame: frame - 6, fps: FPS, config: { damping: 16, stiffness: 140 } });
   const s2 = spring({ frame: frame - 14, fps: FPS, config: { damping: 15, stiffness: 130 } });
   const H = 1290 * (0.96 + 0.04 * enter) * (1 + frame * 0.0002);
@@ -284,9 +296,9 @@ const Tail: React.FC = () => {
       <AbsoluteFill style={{ opacity: bg }}>
         <BlurBg src={M("fondo.jpg")} />
       </AbsoluteFill>
-      <AbsoluteFill style={{ transform: `translateY(${(1 - enter) * 1500}px)` }}>
+      <AbsoluteFill style={{ opacity: fadeIn, transform: `translateY(${(1 - enter) * 1500}px)` }}>
         <div style={{ position: "absolute", left: (1080 - Wd) / 2, top: 500, width: Wd, height: H, borderRadius: 40, overflow: "hidden", boxShadow: "0 30px 80px rgba(0,0,0,0.5), 0 0 0 3px rgba(255,240,220,0.55)" }}>
-          <OffthreadVideo src={M("screen2.mp4")} muted style={{ width: "100%", height: "100%" }} />
+          <OffthreadVideo src={M("screen2.mp4")} playbackRate={0.87} muted style={{ width: "100%", height: "100%" }} />
         </div>
       </AbsoluteFill>
       <div style={{ position: "absolute", left: 80, right: 100, top: 258 }}>
@@ -300,6 +312,8 @@ const Tail: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+const fade = (len: number) => (f: number) => interpolate(f, [0, 1, len - 1, len], [0, 1, 1, 0], CL);
 
 export const AimeeMuse: React.FC = () => {
   return (
@@ -319,18 +333,26 @@ export const AimeeMuse: React.FC = () => {
       <Sequence from={TALK_END} durationInFrames={SCREEN_LEN}>
         <Screen />
       </Sequence>
-      <Sequence from={SCREEN_END} durationInFrames={FINAL_LEN}>
-        <Final />
-      </Sequence>
-      <Sequence from={Math.round(23.3 * FPS)} durationInFrames={TAIL_START - Math.round(23.3 * FPS)}>
-        <MuseCard top={262} />
-      </Sequence>
-      <Sequence from={TAIL_START} durationInFrames={TAIL_LEN}>
+      <Sequence from={TAIL_FROM} durationInFrames={TAIL_LEN}>
         <Tail />
       </Sequence>
+      <Sequence from={FINAL_FROM} durationInFrames={FINAL_LEN}>
+        <Final />
+      </Sequence>
+      <Sequence from={C_AT + 3}>
+        <MuseCard top={262} hold />
+      </Sequence>
       <Subs />
-      {/* Full soundtrack from "Video nuevo 2" (her voice-over included). */}
-      <Audio src={M("voz2.wav")} />
+      {/* Voice from "Video nuevo 2", cut in silences and re-ordered. */}
+      <Sequence durationInFrames={A_END}>
+        <Audio src={M("voz2.wav")} volume={fade(A_END)} />
+      </Sequence>
+      <Sequence from={B_AT} durationInFrames={154}>
+        <Audio src={M("voz2.wav")} trimBefore={B_SRC} volume={fade(154)} />
+      </Sequence>
+      <Sequence from={C_AT} durationInFrames={B_SRC - A_END}>
+        <Audio src={M("voz2.wav")} trimBefore={A_END} volume={fade(B_SRC - A_END)} />
+      </Sequence>
     </AbsoluteFill>
   );
 };
